@@ -1,7 +1,10 @@
 @import "tailwindcss";
+@import "../styles/theme.css";
 
+/* --background is already defined once in theme.css (#FFF7F5) — do not
+   redeclare it here, and skip the dark-mode override so the brand palette
+   stays consistent regardless of system theme. */
 :root {
-  --background: #ffffff;
   --foreground: #171717;
 }
 
@@ -12,15 +15,6 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
 body {
-  background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
 }

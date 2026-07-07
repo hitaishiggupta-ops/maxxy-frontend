@@ -1,0 +1,82 @@
+/* home.css relies on tokens defined in theme.css (imported globally via globals.css).
+   Do not redefine --navy / --background / --accent here — keeps brand colors in one place. */
+
+/* GLOBAL */
+
+.home-page {
+  background: var(--white);
+}
+
+.home-section {
+  padding: 80px 8%;
+}
+
+.section-title {
+  font-size: var(--fs-3xl);
+  font-weight: 700;
+  color: var(--navy);
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.section-subtitle {
+  color: var(--text-muted);
+  text-align: center;
+  max-width: 700px;
+  margin: auto;
+  margin-bottom: 50px;
+}
+
+/* BUTTONS */
+
+.home-btn {
+  background: var(--navy);
+  color: white;
+  border: none;
+  padding: 14px 28px;
+  border-radius: 12px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: .3s;
+}
+
+.home-btn:hover {
+  transform: translateY(-2px);
+}
+
+.home-btn-primary {
+  background: var(--accent);
+}
+
+.home-btn-dark {
+  background: var(--navy);
+}
+
+/* CARDS */
+
+.home-card {
+  background: white;
+  border-radius: 20px;
+  padding: 25px;
+  box-shadow: 0 4px 30px rgba(16, 24, 40, 0.05);
+  transition: .3s;
+}
+
+.home-card:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 16px 40px rgba(16, 24, 40, 0.10);
+}
+
+/* GRID */
+
+.home-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 25px;
+}
+
+.home-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 25px;
+}
