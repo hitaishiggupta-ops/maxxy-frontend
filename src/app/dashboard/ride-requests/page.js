@@ -63,23 +63,26 @@ export default function RideRequestsPage() {
     }
   };
 
-  const handleVerifyOtp = async (rideId) => {
+  const handleVerifyAndStartRide = async (rideId) => {
     try {
+      // Step 1 - Verify OTP
       await verifyRideOTP(rideId, otpValues[rideId]);
-      showToast("success", "OTP verified. You can now start the ride.");
-      fetchAll();
-    } catch (err) {
-      showToast("error", err.response?.data?.message || "Invalid OTP. Please try again.");
-    }
-  };
 
-  const handleStartRide = async (rideId) => {
-    try {
+      // Step 2 - Start Ride
       await startRide(rideId);
-      showToast("success", "Ride started!");
+
+      showToast(
+        "success",
+        "OTP verified and ride started successfully!"
+      );
+
       fetchAll();
     } catch (err) {
-      showToast("error", err.response?.data?.message || "Verify OTP first before starting.");
+      showToast(
+        "error",
+        err.response?.data?.message ||
+        "OTP verification failed."
+      );
     }
   };
 
@@ -158,11 +161,11 @@ export default function RideRequestsPage() {
 
           {loading ? (
             <div className="form-card">
-              {[0,1,2].map(i => <div key={i} className="skeleton-row" style={{ marginBottom: 12 }} />)}
+              {[0, 1, 2].map(i => <div key={i} className="skeleton-row" style={{ marginBottom: 12 }} />)}
             </div>
           ) : (
             <>
-              {/* ── SECTION 1: OPEN REQUESTS ── */}
+              {/*  SECTION 1: OPEN REQUESTS  */}
               <SectionHeading
                 title="Open Ride Requests"
                 subtitle="First driver to accept gets the ride"
@@ -195,7 +198,7 @@ export default function RideRequestsPage() {
                 </div>
               )}
 
-              {/* ── SECTION 2: MY ACTIVE RIDES ── */}
+              {/*  SECTION 2: MY ACTIVE RIDES  */}
               {activeRides.length > 0 && (
                 <>
                   <SectionHeading
@@ -230,30 +233,24 @@ export default function RideRequestsPage() {
                                   boxSizing: "border-box",
                                 }}
                               />
-                              <button
-                                onClick={() => handleVerifyOtp(ride.id)}
-                                style={{
-                                  padding: "12px 18px",
-                                  background: "#EFF6FF", color: "#2563EB",
-                                  border: "1.5px solid #BFDBFE", borderRadius: 10,
-                                  fontSize: 14, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap",
-                                }}
-                              >
-                                Verify
-                              </button>
+
                             </div>
                             <button
-                              onClick={() => handleStartRide(ride.id)}
+                              onClick={() => handleVerifyAndStartRide(ride.id)}
                               style={{
-                                width: "100%", padding: "13px",
+                                width: "100%",
+                                padding: "12px 18px",
                                 background: "#F0FDF4", color: "#15803D",
                                 border: "1.5px solid #BBF7D0", borderRadius: 10,
-                                fontSize: 14, fontWeight: 700, cursor: "pointer",
-                                marginTop: 10,
+                                fontSize: "14px",
+                                fontWeight: "700",
+                                cursor: "pointer",
+                                marginTop: "10px",
                               }}
                             >
-                              Start Ride (after OTP)
+                              Verify OTP & Start Ride
                             </button>
+
                           </div>
                         )}
 
@@ -277,7 +274,7 @@ export default function RideRequestsPage() {
                 </>
               )}
 
-              {/* ── SECTION 3: COMPLETED ── */}
+              {/*  SECTION 3: COMPLETED  */}
               {completedRides.length > 0 && (
                 <>
                   <SectionHeading
@@ -302,7 +299,7 @@ export default function RideRequestsPage() {
   );
 }
 
-// ── Sub-components ──
+//  Sub-components 
 
 function StatCard({ label, value, color }) {
   return (
@@ -350,8 +347,8 @@ function EmptyState({ message }) {
 function RideCard({ ride, mode, children }) {
   const statusColors = {
     requested: { bg: "#FFF3CD", color: "#FF9800" },
-    accepted:  { bg: "#E3F2FD", color: "#2196F3" },
-    started:   { bg: "#F3E5F5", color: "#9C27B0" },
+    accepted: { bg: "#E3F2FD", color: "#2196F3" },
+    started: { bg: "#F3E5F5", color: "#9C27B0" },
     completed: { bg: "#E8F5E9", color: "#3A8523" },
     cancelled: { bg: "#FFEBEE", color: "#F44336" },
   };

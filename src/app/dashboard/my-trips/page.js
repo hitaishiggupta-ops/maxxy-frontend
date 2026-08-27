@@ -824,9 +824,9 @@ export default function MyTripsPage() {
   );
 }
 
-// ─────────────────────────────────────────────
+//          
 // Detail Card
-// ─────────────────────────────────────────────
+//          
 function Detail({ icon, label, value }) {
   return (
     <div

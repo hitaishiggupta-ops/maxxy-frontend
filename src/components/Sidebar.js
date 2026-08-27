@@ -135,6 +135,14 @@ export default function Sidebar() {
                         </li>
 
                         <li>
+                            <Link href="/dashboard/my-coupons"
+                                className={linkClass("/dashboard/my-coupons")}
+                            >
+                                My coupons
+                            </Link>
+                        </li>
+
+                        <li>
                             <Link href="/dashboard/wallet"
                                 className={linkClass("/dashboard/wallet")}
                             >

@@ -56,7 +56,7 @@ export default function EarningsPage() {
             </div>
           ) : (
             <>
-              {/* ── HERO EARNINGS CARD ── */}
+              {/*  HERO EARNINGS CARD  */}
               <div style={{
                 background: "var(--navy)",
                 borderRadius: 24,
@@ -87,14 +87,14 @@ export default function EarningsPage() {
                 </div>
               </div>
 
-              {/* ── STAT CARDS ── */}
+              {/*  STAT CARDS  */}
               <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 20, marginBottom: 28 }}>
                 <StatCard icon={Route} label="Rides Completed" value={totalRides} color="#4F86C6" suffix="" prefix="" />
                 <StatCard icon={TrendingUp} label="Avg per Ride" value={fmt(avgPerRide)} color="#8E7CC3" suffix="" prefix="₹" />
                 <StatCard icon={Award} label="Completion Rate" value="100" color="#3A8523" suffix="%" prefix="" />
               </div>
 
-              {/* ── EARNINGS TABLE ── */}
+              {/*  EARNINGS TABLE  */}
               <div style={{ background: "#fff", borderRadius: 20, padding: "28px 32px", border: "1px solid #F1F5F9", boxShadow: "0 4px 24px rgba(16,24,40,0.04)" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 22 }}>
                   <div>

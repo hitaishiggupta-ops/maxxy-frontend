@@ -7,7 +7,9 @@ import RoleProtected from "@/components/RoleProtected";
 import { useAuth } from "@/context/AuthContext";
 import { getMyRides, cancelRide } from "@/services/rideService";
 import { getCustomerDashboardStats } from "@/services/dashboardService";
-import { createPayment } from "@/services/paymentService";
+import { applyCoupon }
+  from "@/services/couponService";
+import { createPayment, getWalletBalance } from "@/services/paymentService";
 import {
   MapPin, Navigation, Car, Phone, Route,
   CheckCircle, XCircle, Clock, X,
@@ -22,7 +24,11 @@ export default function MyRidesPage() {
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState(null);
   const [selectedRide, setSelectedRide] = useState(null); // drawer
-
+  const [couponCode, setCouponCode] = useState("");
+  const [couponData, setCouponData] = useState(null);
+  const [couponLoading, setCouponLoading] = useState(false);
+  const [paymentModal, setPaymentModal] = useState(null); // ride object when Pay Now clicked
+  const [walletBalance, setWalletBalance] = useState(0);
 
   const formatDateTime = (date) => {
     if (!date) return "-";
@@ -77,20 +83,100 @@ export default function MyRidesPage() {
     }
   }, [rides]);
 
-  const handlePayment = async (ride) => {
+  const handleApplyCoupon =
+    async (ride) => {
+
+      if (!couponCode) {
+        showToast(
+          "error",
+          "Enter coupon code"
+        );
+        return;
+      }
+
+      try {
+
+        setCouponLoading(true);
+
+        const res =
+          await applyCoupon({
+
+            coupon_code:
+              couponCode,
+
+            ride_amount:
+              ride.final_fare ||
+              ride.estimated_fare
+
+          });
+
+        setCouponData(
+          res.data
+        );
+
+        showToast(
+          "success",
+          res.data.message
+        );
+
+      }
+      catch (err) {
+
+        setCouponData(null);
+
+        showToast(
+          "error",
+          err.response?.data?.message
+          || "Invalid Coupon"
+        );
+
+      }
+      finally {
+
+        setCouponLoading(false);
+
+      }
+
+    };
+
+  const openPaymentModal = async (ride) => {
+    try {
+      const res = await getWalletBalance();
+      setWalletBalance(res.data.data.balance);
+    } catch (e) {
+      setWalletBalance(0);
+    }
+    setPaymentModal(ride);
+  };
+
+  const handlePayment = async (ride, method) => {
+    const fare = couponData?.final_amount || ride.final_fare || ride.estimated_fare;
+    const useWallet = method === "wallet";
+
+    if (useWallet && walletBalance < fare) {
+      showToast("error", `Insufficient wallet balance. Available ₹${walletBalance}, needed ₹${fare}`);
+      return;
+    }
+
     try {
       await createPayment({
-        ride_id: ride.id, payment_method_id: 1,
+        ride_id: ride.id,
+        payment_method_id: 1,
         amount: ride.final_fare || ride.estimated_fare,
         tax_amount: 0, surge_amount: 0, platform_fee: 0,
-        waiting_charge: 0, toll_charge: 0, parking_charge: 0,
-        extra_charge: 0, discount_amount: 0, wallet_used_amount: 0,
-        final_payable_amount: ride.final_fare || ride.estimated_fare,
-        payment_gateway: "cash",
+        waiting_charge: 0, toll_charge: 0, parking_charge: 0, extra_charge: 0,
+        coupon_id: couponData?.coupon_id || null,
+        discount_amount: couponData?.coupon_discount || 0,
+        wallet_used_amount: useWallet ? fare : 0,
+        final_payable_amount: fare,
+        payment_gateway: useWallet ? "wallet" : "cash",
         transaction_id: "TXN" + Date.now(),
         fare_breakdowns: [],
       });
-      showToast("success", "Payment successful!");
+      showToast("success", `Payment successful via ${useWallet ? "Wallet" : "Cash"}!`);
+      setPaymentModal(null);
+      setCouponData(null);
+      setCouponCode("");
       fetchRides();
     } catch (err) {
       showToast("error", err.response?.data?.message || "Payment failed");
@@ -141,7 +227,117 @@ export default function MyRidesPage() {
             </div>
           )}
 
-          {/* ── ACTIVE RIDE CARD ── */}
+          {paymentModal && (
+  <div style={{
+    position: "fixed", inset: 0,
+    background: "rgba(0,0,0,0.45)",
+    zIndex: 1001,
+    display: "flex", alignItems: "center", justifyContent: "center",
+    padding: 20,
+  }}>
+    <div style={{
+      background: "#fff", borderRadius: 22, padding: "32px",
+      width: "100%", maxWidth: 420,
+      boxShadow: "0 24px 60px rgba(0,0,0,0.2)",
+    }}>
+      {/* Header */}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 22 }}>
+        <h3 style={{ margin: 0, fontSize: 19, fontWeight: 800, color: "var(--navy)" }}>
+          Choose Payment Method
+        </h3>
+        <button
+          onClick={() => setPaymentModal(null)}
+          style={{ background: "none", border: "none", cursor: "pointer", color: "#94A3B8", fontSize: 22, lineHeight: 1 }}
+        >×</button>
+      </div>
+
+      {/* Fare summary */}
+      <div style={{ background: "#F8FAFC", borderRadius: 14, padding: "16px 18px", marginBottom: 22 }}>
+        <div style={{ fontSize: 12, color: "#94A3B8", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.5px", marginBottom: 6 }}>
+          Amount to Pay
+        </div>
+        <div style={{ fontSize: 32, fontWeight: 800, color: "var(--navy)", letterSpacing: "-0.5px" }}>
+          ₹{couponData?.final_amount || paymentModal.final_fare || paymentModal.estimated_fare}
+        </div>
+        {couponData && (
+          <div style={{ fontSize: 13, color: "#3A8523", marginTop: 4, fontWeight: 600 }}>
+            Coupon applied — saved ₹{couponData.coupon_discount}
+          </div>
+        )}
+      </div>
+
+      {/* Wallet option */}
+      <button
+        onClick={() => handlePayment(paymentModal, "wallet")}
+        disabled={walletBalance < (couponData?.final_amount || paymentModal.final_fare || paymentModal.estimated_fare)}
+        style={{
+          width: "100%", padding: "16px 20px", marginBottom: 12,
+          background: walletBalance >= (couponData?.final_amount || paymentModal.final_fare || paymentModal.estimated_fare)
+            ? "#F0FDF4" : "#F8FAFC",
+          border: `1.5px solid ${walletBalance >= (couponData?.final_amount || paymentModal.final_fare || paymentModal.estimated_fare)
+            ? "#BBF7D0" : "#E2E8F0"}`,
+          borderRadius: 14, cursor:
+          walletBalance >= (couponData?.final_amount || paymentModal.final_fare || paymentModal.estimated_fare)
+            ? "pointer" : "not-allowed",
+          display: "flex", alignItems: "center", justifyContent: "space-between",
+          transition: "all 0.2s",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <div style={{ width: 40, height: 40, borderRadius: 12, background: "#DCFCE7", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <span style={{ fontSize: 20 }}>👛</span>
+          </div>
+          <div style={{ textAlign: "left" }}>
+            <div style={{ fontWeight: 700, fontSize: 15, color: "var(--navy)" }}>Pay with Wallet</div>
+            <div style={{ fontSize: 13, color: walletBalance >= (couponData?.final_amount || paymentModal.final_fare || paymentModal.estimated_fare) ? "#3A8523" : "#F44336", fontWeight: 600 }}>
+              Balance: ₹{walletBalance}
+              {walletBalance < (couponData?.final_amount || paymentModal.final_fare || paymentModal.estimated_fare) &&
+                ` (need ₹${((couponData?.final_amount || paymentModal.final_fare || paymentModal.estimated_fare) - walletBalance)} more)`}
+            </div>
+          </div>
+        </div>
+        {walletBalance >= (couponData?.final_amount || paymentModal.final_fare || paymentModal.estimated_fare) && (
+          <div style={{ width: 28, height: 28, borderRadius: "50%", background: "#3A8523", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <CheckCircle size={16} color="#fff" />
+          </div>
+        )}
+      </button>
+
+      {/* Cash option */}
+      <button
+        onClick={() => handlePayment(paymentModal, "cash")}
+        style={{
+          width: "100%", padding: "16px 20px",
+          background: "#fff",
+          border: "1.5px solid #E2E8F0",
+          borderRadius: 14, cursor: "pointer",
+          display: "flex", alignItems: "center", gap: 12,
+          transition: "all 0.2s",
+        }}
+      >
+        <div style={{ width: 40, height: 40, borderRadius: 12, background: "var(--accent-light)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <CreditCard size={18} color="var(--accent)" />
+        </div>
+        <div style={{ textAlign: "left" }}>
+          <div style={{ fontWeight: 700, fontSize: 15, color: "var(--navy)" }}>Pay with Cash</div>
+          <div style={{ fontSize: 13, color: "#64748B" }}>Pay directly to your driver</div>
+        </div>
+      </button>
+
+      {/* Top up shortcut */}
+      {walletBalance < (couponData?.final_amount || paymentModal.final_fare || paymentModal.estimated_fare) && (
+        <p style={{ textAlign: "center", marginTop: 16, fontSize: 13, color: "#64748B" }}>
+          Low balance?{" "}
+          <a href="/dashboard/wallet" style={{ color: "var(--accent)", fontWeight: 700, textDecoration: "none" }}>
+            Top up your wallet →
+          </a>
+        </p>
+      )}
+    </div>
+  </div>
+)}
+
+          {/*  ACTIVE RIDE CARD  */}
           {activeRide && <RideWaitingCard ride={activeRide} />}
 
           {/* Page header */}
@@ -184,7 +380,7 @@ export default function MyRidesPage() {
             </div>
           )}
 
-          {/* ── RIDE LIST ── */}
+          {/*  RIDE LIST  */}
           {rides.map(ride => {
             const s = statusColors[ride.ride_status] || statusColors.requested;
             const isSelected = selectedRide?.id === ride.id;
@@ -250,7 +446,7 @@ export default function MyRidesPage() {
                   )}
                 </div>
 
-                {/* ── EXPANDED DETAIL PANEL ── */}
+                {/*  EXPANDED DETAIL PANEL  */}
                 {isSelected && (
                   <div
                     onClick={e => e.stopPropagation()}
@@ -272,7 +468,6 @@ export default function MyRidesPage() {
                       {ride.final_fare && <Detail icon={<IndianRupee size={14} />} label="Final Fare" value={`₹${ride.final_fare}`} />}
                       <Detail icon={<CreditCard size={14} />} label="Payment" value={ride.payment_status || "Pending"} />
                       {ride.vehicle_number && <Detail icon={<Car size={14} />} label="Vehicle" value={ride.vehicle_number} />}
-                      {ride.driver_phone && <Detail icon={<Phone size={14} />} label="Driver Phone" value={ride.driver_phone} />}
                       {ride.vehicle_model && <Detail icon={<Car size={14} />} label="Vehicle Model" value={ride.vehicle_model} />}
                     </div>
 
@@ -337,14 +532,87 @@ export default function MyRidesPage() {
 
                     </div>
 
+                    {ride.ride_status === "completed" &&
+                      ride.payment_status !== "paid" && (
+                        <div
+                          style={{
+                            marginBottom: "18px"
+                          }}
+                        >
+                          <input
+                            type="text"
+                            placeholder="Enter Coupon"
+                            value={couponCode}
+                            onChange={(e) =>
+                              setCouponCode(
+                                e.target.value
+                              )}
+                            style={{
+                              padding: "12px",
+                              width: "220px",
+                              borderRadius: "10px",
+                              border: "1px solid #ddd",
+                              marginRight: "10px"
+                            }}
+
+                          />
+
+                          <button
+                            onClick={() =>
+                              handleApplyCoupon(ride)
+                            }
+                            disabled={couponLoading}
+                            style={{
+                              padding: "12px 20px",
+                              background: "#1B3049",
+                              color: "#fff",
+                              border: "none",
+                              borderRadius: "10px",
+                              cursor: "pointer"
+                            }}
+                          >
+                            Apply Coupon
+                          </button>
+                          {couponData && (
+
+                            <div
+                              style={{
+                                marginTop: "12px",
+                                padding: "14px",
+                                background: "#F0FDF4",
+                                borderRadius: "10px"
+                              }}
+                            >
+
+                              <p>
+
+                                Discount :
+                                ₹{couponData.coupon_discount}
+
+                              </p>
+
+                              <p>
+
+                                Final Amount :
+
+                                ₹{couponData.final_amount}
+
+                              </p>
+
+                            </div>
+
+                          )}
+                        </div>
+                      )}
+
                     {/* Actions */}
                     <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
                       {ride.ride_status === "completed" && ride.payment_status !== "paid" && (
                         <button
-                          onClick={() => handlePayment(ride)}
+                          onClick={() => openPaymentModal(ride)}
                           style={{ padding: "12px 22px", background: "var(--navy)", color: "#fff", border: "none", borderRadius: 10, fontSize: 14, fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", gap: 8 }}
                         >
-                          <CreditCard size={16} /> Pay Now — ₹{ride.final_fare || ride.estimated_fare}
+                          <CreditCard size={16} /> Pay Now — ₹{couponData?.final_amount || ride.final_fare || ride.estimated_fare}
                         </button>
                       )}
                       {["requested", "accepted"].includes(ride.ride_status) && (
@@ -368,7 +636,7 @@ export default function MyRidesPage() {
   );
 }
 
-// ── Detail chip inside expanded panel ──
+//  Detail chip inside expanded panel 
 function Detail({ icon, label, value }) {
   return (
     <div style={{ background: "#F8FAFC", borderRadius: 12, padding: "12px 14px" }}>
@@ -430,7 +698,7 @@ function TimelineItem({ icon, label, value }) {
 
 }
 
-// ── Active Ride Waiting Card ──
+//  Active Ride Waiting Card 
 function RideWaitingCard({ ride }) {
   if (!ride) return null;
 
@@ -460,7 +728,7 @@ function RideWaitingCard({ ride }) {
         <InfoChip icon={<MapPin size={14} />} label="Pickup" value={ride.pickup_address} />
         <InfoChip icon={<Navigation size={14} />} label="Drop" value={ride.drop_address} />
         {ride.driver_name && <InfoChip icon={<Car size={14} />} label="Driver" value={`${ride.driver_name}${ride.vehicle_number ? " · " + ride.vehicle_number : ""}`} />}
-        {ride.driver_phone && <InfoChip icon={<Phone size={14} />} label="Phone" value={ride.driver_phone} />}
+        {/* {ride.driver_phone && <InfoChip icon={<Phone size={14} />} label="Phone" value={ride.driver_phone} />} */}
       </div>
 
       {ride.ride_status === "accepted" && ride.ride_otp && (

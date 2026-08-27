@@ -144,11 +144,11 @@ export default function ContactSection() {
                       <Icon size={20} color="var(--accent)" />
                     </div>
                     <div>
-                      <div style={{ fontSize: 12, color: "#64748B", fontWeight: 600, letterSpacing: "0.5px", textTransform: "uppercase", marginBottom: 4 }}>
+                      <div style={{ fontSize: 12, color: "#fff", fontWeight: 600, letterSpacing: "0.5px", textTransform: "uppercase", marginBottom: 4 }}>
                         {label}
                       </div>
-                      <div style={{ color: "var(--navy)", fontWeight: 600, fontSize: 15 }}>{value}</div>
-                      <div style={{ color: "#475569", fontSize: 13, marginTop: 2 }}>{sub}</div>
+                      <div style={{ color: "#64748B", fontWeight: 600, fontSize: 15 }}>{value}</div>
+                      <div style={{ color: "#fff", fontSize: 13, marginTop: 2 }}>{sub}</div>
                     </div>
                   </div>
                 ))}

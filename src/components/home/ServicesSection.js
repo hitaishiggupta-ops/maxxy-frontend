@@ -58,7 +58,7 @@ export default function ServicesSection() {
       id="services"
       style={{
         padding: "110px 8%",
-        background: "var(--sky)",
+        background: "var(--accent-light)",
         position: "relative",
         overflow: "hidden",
       }}
@@ -68,7 +68,7 @@ export default function ServicesSection() {
 
       <div style={{ maxWidth: 1400, margin: "0 auto" }}>
 
-        {/* ── Header ── */}
+        {/*  Header  */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 64 }}>
 
           <div>
@@ -81,10 +81,10 @@ export default function ServicesSection() {
               Our Fleet
             </div>
             <h2 style={{
-              fontSize: 50, fontWeight: 800, color: "#fff",
+              fontSize: 50, fontWeight: 800, color: "var{--navy}",
               letterSpacing: "-1px", margin: 0, lineHeight: 1.15,
             }}>
-              A ride for<br />every occasion
+              A ride for<br />every occasion !!
             </h2>
           </div>
 
@@ -97,7 +97,7 @@ export default function ServicesSection() {
 
         </div>
 
-        {/* ── Cards Grid ── */}
+        {/*  Cards Grid  */}
         <div style={{
           display: "grid",
           gridTemplateColumns: "repeat(4, 1fr)",
@@ -196,7 +196,7 @@ export default function ServicesSection() {
                     onClick={scrollToBooking}
                     style={{
                       width: "100%", padding: "13px 16px",
-                      background: isHovered ? meta.accent : "rgb(17, 13, 82)",
+                      background: isHovered ? meta.accent : "#1B3049",
                       color: "#fff",
                       border: `1px solid ${isHovered ? "transparent" : "rgba(255,255,255,0.1)"}`,
                       borderRadius: 10,
@@ -216,7 +216,7 @@ export default function ServicesSection() {
           })}
         </div>
 
-        {/* ── Bottom trust strip ── */}
+        {/*  Bottom trust strip  */}
         <div style={{
           display: "flex", justifyContent: "center", gap: 48,
           marginTop: 56, paddingTop: 48,

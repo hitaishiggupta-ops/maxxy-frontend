@@ -26,3 +26,5 @@ export const getDriverEarnings = () => {
 export const getAllPayments = () =>
   api.get("/payments/all");
 
+export const getWalletBalance = () =>
+    api.get("/payments/wallet/balance");

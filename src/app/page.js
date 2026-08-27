@@ -15,10 +15,9 @@ export default function HomePage() {
     <div className="home-page">
       <Navbar />
       <HeroSection />
-      <ServicesSection />
-      <HowItWorks />
-      <WhyChooseUs />
       <BecomeDriver />
+      <HowItWorks />
+      <ServicesSection />
       <ContactSection />
       <Footer />
     </div>

@@ -8,7 +8,7 @@ export default function Navbar() {
   return (
     <nav style={{
       height: "72px",
-      background: "var(--sky)",
+      background: "#afcae0a2",
       display: "flex",
       justifyContent: "space-between",
       alignItems: "center",
@@ -18,17 +18,17 @@ export default function Navbar() {
       zIndex: 1000,
       boxShadow: "0 1px 0 rgba(255,255,255,0.06)",
     }}>
-      <Image src={logo} alt="Maxxxy" width={110} height={50} style={{ objectFit: "contain" }} />
+      <Image src={logo} alt="Maxxxy" width={110} height={60} style={{ objectFit: "contain" }} />
 
       <div style={{ display: "flex", gap: "32px", alignItems: "center" }}>
         {[
-          { href: "/", label: "Home" },
-          { href: "/#services", label: "Services" },
-          { href: "/#contact", label: "Contact" },
-          { href: "/about", label: "About" },
+          { href: "/", label: "HOME" },
+          { href: "/#services", label: "SERVICES" },
+          { href: "/#contact", label: "CONTACT" },
+          { href: "/about", label: "ABOUT" },
         ].map(({ href, label }) => (
           <a key={label} href={href} style={{
-            color: "#fff", textDecoration: "none",
+            color: "var{--navy}", textDecoration: "none",
             fontSize: "15px", fontWeight: "500",
           }}>
             {label}
@@ -37,8 +37,9 @@ export default function Navbar() {
 
         <Link href="/login-otp">
           <button style={{
-            background: "transparent", color: "#fff",
-            border: "1.5px solid rgba(255,255,255,0.25)",
+            background: "transparent", color: "var{--navy}",
+            border: "var{--navy}",
+            background:"#FFF",
             padding: "10px 22px", borderRadius: "10px",
             fontWeight: "600", cursor: "pointer", fontSize: "14px",
           }}>Login</button>

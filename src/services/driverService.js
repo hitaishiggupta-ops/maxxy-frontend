@@ -25,3 +25,5 @@ export const getDriverEarnings = async () => {
   return await api.get("/drivers/earnings");
 };
 
+export const updateAvailability =
+  (data) => api.put("/drivers/availability", data);

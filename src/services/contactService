@@ -1,0 +1,5 @@
+import api from "@/axios/axiosInstance";
+
+export const sendContactMessage = (data) => {
+  return api.post("/contact/send", data);
+};

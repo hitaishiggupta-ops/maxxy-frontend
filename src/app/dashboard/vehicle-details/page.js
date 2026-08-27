@@ -144,7 +144,7 @@ export default function VehiclePage() {
           ) : (
             <div style={{ display:"grid", gridTemplateColumns:"1fr 340px", gap:24, alignItems:"start" }}>
 
-              {/* ── MAIN FORM ── */}
+              {/*  MAIN FORM  */}
               <div style={{ background:"#fff", borderRadius:20, padding:"32px", border:"1px solid #F1F5F9", boxShadow:"0 4px 24px rgba(16,24,40,0.04)" }}>
 
                 <h3 style={{ margin:"0 0 24px", fontSize:17, fontWeight:700, color:"var(--navy)" }}>
@@ -214,7 +214,7 @@ export default function VehiclePage() {
                 </button>
               </div>
 
-              {/* ── RIGHT PANEL ── */}
+              {/*  RIGHT PANEL  */}
               <div style={{ display:"flex", flexDirection:"column", gap:16 }}>
 
                 {/* Vehicle summary card */}

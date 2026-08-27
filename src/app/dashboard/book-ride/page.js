@@ -89,77 +89,37 @@ export default function BookRidePage() {
     return () => clearTimeout(t);
   }, [dropQuery]);
   useEffect(() => {
-
-  if (
-    form.pickup_latitude &&
-    form.drop_latitude &&
-    categories.length
-  ) {
-
-    fetchAllFares();
-
-  }
-
-}, [
-
-  form.pickup_latitude,
-
-  form.drop_latitude,
-
-  categories,
-
-]);
-
-  // Auto-calculate fare when category + locations are set
-  // useEffect(() => {
-  //   if (form.pickup_latitude && form.drop_latitude && selectedCategory) {
-  //     fetchFare(selectedCategory);
-  //   }
-  // }, [form.pickup_latitude, form.drop_latitude, selectedCategory]);
-
-  // const fetchFare = async (category) => {
-  //   try {
-  //     const res = await calculateFare({
-  //       pickup_latitude: form.pickup_latitude,
-  //       pickup_longitude: form.pickup_longitude,
-  //       drop_latitude: form.drop_latitude,
-  //       drop_longitude: form.drop_longitude,
-  //       price_per_km: category.price_per_km,
-  //     });
-  //     setFareInfo(res.data);
-  //   } catch (e) { console.log(e); }
-  // };
+    if (
+      form.pickup_latitude &&
+      form.drop_latitude &&
+      categories.length
+    ) {
+      fetchAllFares();
+    }
+  }, [
+    form.pickup_latitude,
+    form.drop_latitude,
+    categories,
+  ]);
 
   const fetchAllFares = async () => {
-  try {
-
-    const estimates = {};
-
-    for (const category of categories) {
-
-      const res = await calculateFare({
-
-        pickup_latitude: form.pickup_latitude,
-        pickup_longitude: form.pickup_longitude,
-
-        drop_latitude: form.drop_latitude,
-        drop_longitude: form.drop_longitude,
-
-        price_per_km: category.price_per_km,
-
-      });
-
-      estimates[category.id] = res.data;
+    try {
+      const estimates = {};
+      for (const category of categories) {
+        const res = await calculateFare({
+          pickup_latitude: form.pickup_latitude,
+          pickup_longitude: form.pickup_longitude,
+          drop_latitude: form.drop_latitude,
+          drop_longitude: form.drop_longitude,
+          price_per_km: category.price_per_km,
+        });
+        estimates[category.id] = res.data;
+      }
+      setFareEstimates(estimates);
+    } catch (err) {
+      console.log(err);
     }
-
-    setFareEstimates(estimates);
-
-  } catch (err) {
-
-    console.log(err);
-
-  }
-};
+  };
 
   const handleBookRide = async () => {
     if (!form.ride_date || !form.ride_time) {
@@ -179,7 +139,7 @@ export default function BookRidePage() {
           : form.drop_address,
         distance: selectedFare.distance,
 
-estimated_fare: selectedFare.fare,
+        estimated_fare: selectedFare.fare,
         vehicle_category_id: selectedCategory?.id,
         pickup_area_id: 1,
         drop_area_id: 1,
@@ -261,7 +221,7 @@ estimated_fare: selectedFare.fare,
             ))}
           </div>
 
-          {/* ─── STEP 1: LOCATIONS ─── */}
+          {/* ─ STEP 1: LOCATIONS ─ */}
           {step === 1 && (
             <div style={{ background: "#fff", borderRadius: 20, padding: "32px", border: "1px solid #F1F5F9", boxShadow: "0 4px 24px rgba(16,24,40,0.04)" }}>
 
@@ -367,25 +327,7 @@ estimated_fare: selectedFare.fare,
                 /> */}
               </div>
 
-              {/* Date & time */}
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 28 }}>
-                <div>
-                  <label style={labelStyle}>Ride Date</label>
-                  <div style={{ position: "relative" }}>
-                    <Calendar size={16} style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", color: "#94A3B8" }} />
-                    <input type="date" name="ride_date" value={form.ride_date} onChange={(e) => setForm({ ...form, ride_date: e.target.value })}
-                      style={{ width: "100%", padding: "13px 14px 13px 42px", border: "1.5px solid #E2E8F0", borderRadius: 10, fontSize: 15, outline: "none", boxSizing: "border-box", fontFamily: "inherit" }} />
-                  </div>
-                </div>
-                <div>
-                  <label style={labelStyle}>Ride Time</label>
-                  <div style={{ position: "relative" }}>
-                    <Clock size={16} style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", color: "#94A3B8" }} />
-                    <input type="time" name="ride_time" value={form.ride_time} onChange={(e) => setForm({ ...form, ride_time: e.target.value })}
-                      style={{ width: "100%", padding: "13px 14px 13px 42px", border: "1.5px solid #E2E8F0", borderRadius: 10, fontSize: 15, outline: "none", boxSizing: "border-box", fontFamily: "inherit" }} />
-                  </div>
-                </div>
-              </div>
+
 
               <button
                 disabled={!canProceedToCategories}
@@ -406,7 +348,7 @@ estimated_fare: selectedFare.fare,
             </div>
           )}
 
-          {/* ─── STEP 2: CATEGORY ─── */}
+          {/* ─ STEP 2: CATEGORY ─ */}
           {step === 2 && (
             <div>
               <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 24 }}>
@@ -451,34 +393,34 @@ estimated_fare: selectedFare.fare,
 
                       <h4 style={{ margin: "0 0 4px", fontSize: 18, fontWeight: 700, color: "var(--navy)" }}>{cat.name}</h4>
                       <div
-  style={{
-    fontSize: 28,
-    fontWeight: 800,
-    color: meta.color,
-  }}
->
-  ₹{fareEstimates[cat.id]?.fare ?? "--"}
-</div>
+                        style={{
+                          fontSize: 28,
+                          fontWeight: 800,
+                          color: meta.color,
+                        }}
+                      >
+                        ₹{fareEstimates[cat.id]?.fare ?? "--"}
+                      </div>
 
-<div
-  style={{
-    fontSize: 13,
-    color: "#64748B",
-    marginBottom: 6,
-  }}
->
-  Estimated Fare
-</div>
+                      <div
+                        style={{
+                          fontSize: 13,
+                          color: "#64748B",
+                          marginBottom: 6,
+                        }}
+                      >
+                        Estimated Fare
+                      </div>
 
-<div
-  style={{
-    fontSize: 13,
-    color: "#94A3B8",
-    marginBottom: 14,
-  }}
->
-  {fareEstimates[cat.id]?.distance ?? "--"} km • ₹{cat.price_per_km}/km
-</div>
+                      <div
+                        style={{
+                          fontSize: 13,
+                          color: "#94A3B8",
+                          marginBottom: 14,
+                        }}
+                      >
+                        {fareEstimates[cat.id]?.distance ?? "--"} km • ₹{cat.price_per_km}/km
+                      </div>
 
                       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                         {meta.features.map((f) => (
@@ -512,7 +454,7 @@ estimated_fare: selectedFare.fare,
             </div>
           )}
 
-          {/* ─── STEP 3: CONFIRM ─── */}
+          {/* ─ STEP 3: CONFIRM ─ */}
           {step === 3 && (
             <div style={{ background: "#fff", borderRadius: 20, padding: "32px", border: "1px solid #F1F5F9", boxShadow: "0 4px 24px rgba(16,24,40,0.04)" }}>
 
@@ -522,88 +464,69 @@ estimated_fare: selectedFare.fare,
               </div>
 
               <div style={{ marginBottom: 20 }}>
+                {/* Date & time */}
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 28 }}>
+                  <div>
+                    <label style={labelStyle}>Ride Date</label>
+                    <div style={{ position: "relative" }}>
+                      <Calendar size={16} style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", color: "#94A3B8" }} />
+                      <input type="date" name="ride_date" value={form.ride_date} onChange={(e) => setForm({ ...form, ride_date: e.target.value })}
+                        style={{ width: "100%", padding: "13px 14px 13px 42px", border: "1.5px solid #E2E8F0", borderRadius: 10, fontSize: 15, outline: "none", boxSizing: "border-box", fontFamily: "inherit" }} />
+                    </div>
+                  </div>
+                  <div>
+                    <label style={labelStyle}>Ride Time</label>
+                    <div style={{ position: "relative" }}>
+                      <Clock size={16} style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", color: "#94A3B8" }} />
+                      <input type="time" name="ride_time" value={form.ride_time} onChange={(e) => setForm({ ...form, ride_time: e.target.value })}
+                        style={{ width: "100%", padding: "13px 14px 13px 42px", border: "1.5px solid #E2E8F0", borderRadius: 10, fontSize: 15, outline: "none", boxSizing: "border-box", fontFamily: "inherit" }} />
+                    </div>
+                  </div>
+                </div>
 
-<label style={labelStyle}>
-Pickup House / Flat Details
-</label>
-
-<input
-
-placeholder="House no., Flat no., Building"
-
-value={form.pickup_manual_address}
-
-onChange={(e)=>
-
-setForm({
-
-...form,
-
-pickup_manual_address:e.target.value
-
-})
-
-}
-
-style={{
-
-width:"100%",
-
-padding:"14px",
-
-border:"1.5px solid #E2E8F0",
-
-borderRadius:10,
-
-fontSize:14,
-
-}}
-
- />
-
-</div>
-
-<div style={{ marginBottom: 28 }}>
-
-<label style={labelStyle}>
-Drop House / Flat Details
-</label>
-
-<input
-
-placeholder="House no., Flat no., Building"
-
-value={form.drop_manual_address}
-
-onChange={(e)=>
-
-setForm({
-
-...form,
-
-drop_manual_address:e.target.value
-
-})
-
-}
-
-style={{
-
-width:"100%",
-
-padding:"14px",
-
-border:"1.5px solid #E2E8F0",
-
-borderRadius:10,
-
-fontSize:14,
-
-}}
-
- />
-
-</div>
+                <label style={labelStyle}>
+                  Pickup House / Flat Details
+                </label>
+                <input
+                  placeholder="House no., Flat no., Building"
+                  value={form.pickup_manual_address}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      pickup_manual_address: e.target.value
+                    })
+                  }
+                  style={{
+                    width: "100%",
+                    padding: "14px",
+                    border: "1.5px solid #E2E8F0",
+                    borderRadius: 10,
+                    fontSize: 14,
+                  }}
+                />
+              </div>
+              <div style={{ marginBottom: 28 }}>
+                <label style={labelStyle}>
+                  Drop House / Flat Details
+                </label>
+                <input
+                  placeholder="House no., Flat no., Building"
+                  value={form.drop_manual_address}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      drop_manual_address: e.target.value
+                    })
+                  }
+                  style={{
+                    width: "100%",
+                    padding: "14px",
+                    border: "1.5px solid #E2E8F0",
+                    borderRadius: 10,
+                    fontSize: 14,
+                  }}
+                />
+              </div>
 
               {/* Route summary */}
               <div style={{ background: "#F8FAFC", borderRadius: 14, padding: "20px", marginBottom: 20 }}>
@@ -650,22 +573,22 @@ fontSize:14,
               <button
                 onClick={handleBookRide}
                 disabled={
-  loading ||
-  !selectedCategory ||
-  !fareEstimates[selectedCategory.id]
-}
+                  loading ||
+                  !selectedCategory ||
+                  !fareEstimates[selectedCategory.id]
+                }
                 style={{
                   width: "100%", padding: "18px",
                   background:
-loading ||
-!selectedCategory ||
-!fareEstimates[selectedCategory.id] ? "#94A3B8" : "var(--accent)",
+                    loading ||
+                      !selectedCategory ||
+                      !fareEstimates[selectedCategory.id] ? "#94A3B8" : "var(--accent)",
                   color: "#fff", border: "none", borderRadius: 12,
                   fontSize: 16, fontWeight: 700,
                   cursor:
-  loading || !selectedCategory || !fareEstimates[selectedCategory.id]
-    ? "not-allowed"
-    : "pointer",
+                    loading || !selectedCategory || !fareEstimates[selectedCategory.id]
+                      ? "not-allowed"
+                      : "pointer",
                   letterSpacing: "0.2px",
                 }}
               >

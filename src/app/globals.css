@@ -18,3 +18,188 @@
 body {
   color: var(--foreground);
 }
+
+
+        /* ==========
+   COUPON PAGE
+========== */
+
+.coupon-form{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:18px;
+}
+
+.coupon-form input,
+.coupon-form select{
+    width:100%;
+    padding:14px 16px;
+    border:1px solid #E2E8F0;
+    border-radius:12px;
+    font-size:14px;
+    background:#fff;
+    transition:.25s;
+    outline:none;
+    box-sizing:border-box;
+}
+
+.coupon-form input:focus,
+.coupon-form select:focus{
+    border-color:#CE6A6C;
+    box-shadow:0 0 0 4px rgba(206,106,108,.12);
+}
+
+.coupon-form label{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    font-size:13px;
+    font-weight:600;
+    color:#475569;
+}
+
+.coupon-form button{
+    grid-column:1/-1;
+    justify-self:flex-end;
+    margin-top:8px;
+    padding:14px 28px;
+    border:none;
+    border-radius:12px;
+    background:#CE6A6C;
+    color:#fff;
+    font-size:15px;
+    font-weight:700;
+    cursor:pointer;
+    transition:.25s;
+}
+
+.coupon-form button:hover{
+    background:#C45C5F;
+    transform:translateY(-2px);
+    box-shadow:0 10px 20px rgba(206,106,108,.25);
+}
+
+/* ==========
+   TABLE
+========== */
+
+.theme-table{
+    width:100%;
+    border-collapse:collapse;
+}
+
+.theme-table th{
+    background:#F8FAFC;
+    color:#64748B;
+    font-size:13px;
+    font-weight:700;
+    padding:16px;
+    text-align:left;
+    border-bottom:1px solid #E2E8F0;
+}
+
+.theme-table td{
+    padding:18px 16px;
+    border-bottom:1px solid #F1F5F9;
+    vertical-align:middle;
+}
+
+.theme-table tbody tr{
+    transition:.2s;
+}
+
+.theme-table tbody tr:hover{
+    background:#FAFBFC;
+}
+
+/* ==========
+   STATUS CHIP
+========== */
+
+.status-chip{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    padding:6px 14px;
+    border-radius:999px;
+    font-size:12px;
+    font-weight:700;
+    text-transform:capitalize;
+}
+
+.status-completed{
+    background:#DCFCE7;
+    color:#15803D;
+}
+
+.status-cancelled{
+    background:#FEE2E2;
+    color:#DC2626;
+}
+
+/* ==========
+   DASHBOARD CARDS
+========== */
+
+.dashboard-card{
+    background:#fff;
+    border-radius:18px;
+    padding:24px;
+    border:1px solid #EEF2F7;
+    box-shadow:0 6px 18px rgba(0,0,0,.04);
+    transition:.25s;
+}
+
+.dashboard-card:hover{
+    transform:translateY(-3px);
+    box-shadow:0 12px 24px rgba(0,0,0,.08);
+}
+
+.card-label{
+    color:#64748B;
+    font-size:13px;
+    margin-bottom:10px;
+}
+
+.dashboard-card h2{
+    margin:0;
+    font-size:34px;
+    color:#1B3049;
+}
+
+/* ==========
+   PAGE HEADING
+========== */
+
+.page-subheading{
+    font-size:22px;
+    font-weight:700;
+    color:#1B3049;
+    margin:35px 0 20px;
+}
+
+/* ==========
+   RESPONSIVE
+========== */
+
+@media(max-width:900px){
+
+    .coupon-form{
+        grid-template-columns:1fr;
+    }
+
+    .coupon-form button{
+        width:100%;
+    }
+
+}
+
+@media(max-width:768px){
+
+    .theme-table{
+        display:block;
+        overflow-x:auto;
+        white-space:nowrap;
+    }
+
+}

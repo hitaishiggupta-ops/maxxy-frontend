@@ -34,6 +34,12 @@ export default function WalletPage() {
 
   useEffect(() => { fetchHistory(); }, [fetchHistory]);
 
+  // Auto-refresh every 30s so wallet balance updates after ride payments
+  useEffect(() => {
+    const interval = setInterval(fetchHistory, 30000);
+    return () => clearInterval(interval);
+  }, [fetchHistory]);
+
   // Current balance = latest balance_after in the history
   const balance = history.length > 0
     ? Number(history[history.length - 1].balance_after)
@@ -91,7 +97,7 @@ export default function WalletPage() {
             </button>
           </div>
 
-          {/* ── BALANCE + STAT CARDS ── */}
+          {/*  BALANCE + STAT CARDS  */}
           {loading ? (
             <div className="form-card">
               {[0,1,2].map(i => <div key={i} className="skeleton-row" style={{ marginBottom:12 }}/>)}
@@ -143,7 +149,7 @@ export default function WalletPage() {
             </div>
           )}
 
-          {/* ── RECHARGE CARD ── */}
+          {/*  RECHARGE CARD  */}
           <div style={{ background:"#fff", borderRadius:20, padding:"28px 32px", border:"1px solid #F1F5F9", boxShadow:"0 4px 24px rgba(16,24,40,0.04)", marginBottom:24 }}>
             <h3 style={{ margin:"0 0 6px", fontSize:18, fontWeight:700, color:"var(--navy)" }}>Add Money</h3>
             <p style={{ margin:"0 0 22px", fontSize:14, color:"#64748B" }}>Add funds to your wallet for seamless ride payments</p>
@@ -194,7 +200,7 @@ export default function WalletPage() {
             </div>
           </div>
 
-          {/* ── TRANSACTION HISTORY ── */}
+          {/*  TRANSACTION HISTORY  */}
           <div style={{ background:"#fff", borderRadius:20, padding:"28px 32px", border:"1px solid #F1F5F9", boxShadow:"0 4px 24px rgba(16,24,40,0.04)" }}>
             <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:22 }}>
               <div>

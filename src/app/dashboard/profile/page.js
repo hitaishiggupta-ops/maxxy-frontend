@@ -132,7 +132,7 @@ export default function ProfilePage() {
 
         <div style={{ display:"grid", gridTemplateColumns:"300px 1fr", gap:24, alignItems:"start" }}>
 
-          {/* ── LEFT: Avatar card ── */}
+          {/*  LEFT: Avatar card  */}
           <div style={{ background:"#fff", borderRadius:20, padding:"32px 24px", border:"1px solid #F1F5F9", boxShadow:"0 4px 24px rgba(16,24,40,0.04)", textAlign:"center" }}>
 
             {/* Avatar */}
@@ -212,7 +212,7 @@ export default function ProfilePage() {
             </div>
           </div>
 
-          {/* ── RIGHT: Form ── */}
+          {/*  RIGHT: Form  */}
           <div style={{ background:"#fff", borderRadius:20, padding:"32px", border:"1px solid #F1F5F9", boxShadow:"0 4px 24px rgba(16,24,40,0.04)" }}>
 
             <div style={{ display:"flex", alignItems:"center", gap:10, marginBottom:24 }}>

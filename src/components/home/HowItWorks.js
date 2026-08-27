@@ -25,7 +25,7 @@ const steps = [
 
 export default function HowItWorks() {
   return (
-    <section style={{ padding: "110px 8%", background: "#fff" }}>
+    <section style={{ padding: "110px 8%", background: "#F8FAFC" }}>
 
       <div style={{ maxWidth: 1400, margin: "0 auto" }}>
 

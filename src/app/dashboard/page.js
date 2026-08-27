@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   Users, Truck, Radio, Route, CheckCircle2,
@@ -8,6 +9,7 @@ import {
   MapPin, Navigation, Car, Phone,
   ArrowRight, TrendingUp, Clock,
 } from "lucide-react";
+
 import DashboardLayout from "@/components/DashboardLayout";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { useAuth } from "@/context/AuthContext";
@@ -15,8 +17,9 @@ import {
   getDashboardStats, getCustomerDashboardStats,
   getDriverDashboardStats, getAllRides,
 } from "@/services/dashboardService";
+import { updateAvailability } from "@/services/driverService";
 
-// Greeting based on time of day
+//  Greeting based on time of day         
 const getGreeting = () => {
   const h = new Date().getHours();
   if (h < 12) return "Good morning";
@@ -26,59 +29,63 @@ const getGreeting = () => {
 
 export default function DashboardPage() {
   const { user } = useAuth();
+  const router = useRouter();
 
-  const [stats,        setStats]        = useState(null);
-  const [customerStats,setCustomerStats]= useState(null);
-  const [activeRide,   setActiveRide]   = useState(null);
-  const [driverStats,  setDriverStats]  = useState(null);
-  const [recentRides,  setRecentRides]  = useState([]);
-  const [loading,      setLoading]      = useState(true);
+  const [stats, setStats] = useState(null);
+  const [customerStats, setCustomerStats] = useState(null);
+  const [activeRide, setActiveRide] = useState(null);
+  const [driverStats, setDriverStats] = useState(null);
+  const [recentRides, setRecentRides] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [isOnline, setIsOnline] = useState(false);
+  const [togglingOnline, setTogglingOnline] = useState(false);
 
   const fetchStats = useCallback(async () => {
-    try {
-      const res = await getDashboardStats();
-      setStats(res.data.data);
-    } catch (e) { console.log(e); }
-    finally { setLoading(false); }
+    try { const r = await getDashboardStats(); setStats(r.data.data); }
+    catch (e) { console.log(e); } finally { setLoading(false); }
   }, []);
 
   const fetchRecentRides = useCallback(async () => {
-    try {
-      const res = await getAllRides();
-      setRecentRides((res.data.data || []).slice(0, 5));
-    } catch (e) { console.log(e); }
+    try { const r = await getAllRides(); setRecentRides((r.data.data || []).slice(0, 5)); }
+    catch (e) { console.log(e); }
   }, []);
 
   const fetchCustomerStats = useCallback(async () => {
     try {
-      const res = await getCustomerDashboardStats();
-      setCustomerStats(res.data.data.stats);
-      setActiveRide(res.data.data.activeRide);
-    } catch (e) { console.log(e); }
-    finally { setLoading(false); }
+      const r = await getCustomerDashboardStats();
+      setCustomerStats(r.data.data.stats);
+      setActiveRide(r.data.data.activeRide);
+    } catch (e) { console.log(e); } finally { setLoading(false); }
   }, []);
 
   const fetchDriverStats = useCallback(async () => {
-    try {
-      const res = await getDriverDashboardStats();
-      setDriverStats(res.data.data);
-    } catch (e) { console.log(e); }
-    finally { setLoading(false); }
+    try { const r = await getDriverDashboardStats(); setDriverStats(r.data.data); }
+    catch (e) { console.log(e); } finally { setLoading(false); }
   }, []);
 
   useEffect(() => {
-    if      (user?.type === "admin")    { fetchStats(); fetchRecentRides(); }
-    else if (user?.type === "customer") { fetchCustomerStats(); }
-    else if (user?.type === "driver")   { fetchDriverStats(); }
-    else                                { setLoading(false); }
+    if (user?.type === "admin") { fetchStats(); fetchRecentRides(); }
+    else if (user?.type === "customer") fetchCustomerStats();
+    else if (user?.type === "driver") fetchDriverStats();
+    else setLoading(false);
   }, [user]);
 
-  // Customer — poll every 5s for active ride updates
+  // Poll customer stats every 5s for active ride updates
   useEffect(() => {
     if (user?.type !== "customer") return;
-    const interval = setInterval(fetchCustomerStats, 5000);
-    return () => clearInterval(interval);
+    const id = setInterval(fetchCustomerStats, 5000);
+    return () => clearInterval(id);
   }, [user, fetchCustomerStats]);
+
+  const handleToggleOnline = async () => {
+    try {
+      setTogglingOnline(true);
+      const next = !isOnline;
+      await updateAvailability({ is_online: next });
+      setIsOnline(next);
+    } catch (e) { console.log(e); }
+    finally { setTogglingOnline(false); }
+  };
 
   return (
     <ProtectedRoute>
@@ -86,34 +93,50 @@ export default function DashboardPage() {
 
         {loading && (
           <div className="form-card">
-            {[0,1,2].map(i => <div key={i} className="skeleton-row" style={{ marginBottom:12 }}/>)}
+            {[0, 1, 2].map(i => <div key={i} className="skeleton-row" style={{ marginBottom: 12 }} />)}
           </div>
         )}
 
-        {/* ══════════════════════ ADMIN ══════════════════════ */}
+        {/* ════════════════════════════════════════
+            ADMIN DASHBOARD
+        ════════════════════════════════════════ */}
         {user?.type === "admin" && stats && (
           <>
-            <Greeting user={user} />
+            {/* Greeting bar */}
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 28 }}>
+              <div>
+                <div style={{ fontSize: 26, fontWeight: 800, color: "var(--navy)", letterSpacing: "-0.5px" }}>
+                  {getGreeting()}, Admin  !!
+                </div>
+                <div style={{ color: "var(--text-muted)", fontSize: 14, marginTop: 4 }}>
+                  Here's what's happening across Maxxxy today.
+                </div>
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, background: "#F0FDF4", border: "1px solid #BBF7D0", borderRadius: 12, padding: "10px 16px" }}>
+                <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#22C55E" }} />
+                <span style={{ fontSize: 13, fontWeight: 600, color: "#15803D" }}>Platform Online</span>
+              </div>
+            </div>
 
-            {/* Quick stats */}
-            <div style={{ display:"grid", gridTemplateColumns:"repeat(3,1fr)", gap:20, marginBottom:24 }}>
-              <DashboardCard title="Total Users"      value={stats.total_users}      className="stats-users"    icon={Users}       />
-              <DashboardCard title="Total Drivers"    value={stats.total_drivers}    className="stats-drivers"  icon={Truck}       />
-              <DashboardCard title="Online Drivers"   value={stats.online_drivers}   className="stats-drivers"  icon={Radio}       />
-              <DashboardCard title="Total Rides"      value={stats.total_rides}      className="stats-rides"    icon={Route}       />
-              <DashboardCard title="Completed Rides"  value={stats.completed_rides}  className="stats-rides"    icon={CheckCircle2}/>
-              <DashboardCard title="Revenue"          value={`₹${Number(stats.total_revenue||0).toLocaleString()}`} className="stats-revenue" icon={IndianRupee}/>
+            {/* Stat grid */}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 20, marginBottom: 28 }}>
+              <StatCard title="Total Users" value={stats.total_users} icon={Users} accent="#4F86C6" />
+              <StatCard title="Total Drivers" value={stats.total_drivers} icon={Truck} accent="var(--accent)" />
+              <StatCard title="Online Drivers" value={stats.online_drivers} icon={Radio} accent="#8E7CC3" live />
+              <StatCard title="Total Rides" value={stats.total_rides} icon={Route} accent="#8E7CC3" />
+              <StatCard title="Completed Rides" value={stats.completed_rides} icon={CheckCircle2} accent="#3A8523" />
+              <StatCard title="Total Revenue" value={`₹${Number(stats.total_revenue).toLocaleString()}`} icon={IndianRupee} accent="#3A8523" />
             </div>
 
             {/* Recent rides */}
-            <div style={{ background:"#fff", borderRadius:20, padding:"24px 28px", border:"1px solid #F1F5F9", boxShadow:"0 4px 24px rgba(16,24,40,0.04)" }}>
-              <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:20 }}>
+            <div style={{ background: "#fff", borderRadius: 20, padding: "28px 32px", border: "1px solid #F1F5F9", boxShadow: "0 4px 24px rgba(16,24,40,0.04)" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 22 }}>
                 <div>
-                  <h3 style={{ margin:0, fontSize:17, fontWeight:700, color:"var(--navy)" }}>Recent Rides</h3>
-                  <p style={{ margin:0, fontSize:13, color:"#64748B" }}>Last 5 transactions across the platform</p>
+                  <h3 style={{ margin: "0 0 4px", fontSize: 17, fontWeight: 700, color: "var(--navy)" }}>Recent Rides</h3>
+                  <p style={{ margin: 0, fontSize: 13, color: "var(--text-muted)" }}>Latest 5 ride activities</p>
                 </div>
-                <Link href="/dashboard/rides" style={{ display:"flex", alignItems:"center", gap:6, color:"var(--accent)", fontSize:14, fontWeight:600, textDecoration:"none" }}>
-                  View all <ArrowRight size={15}/>
+                <Link href="/dashboard/rides" style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 600, color: "var(--accent)", textDecoration: "none" }}>
+                  View all <ArrowRight size={14} />
                 </Link>
               </div>
 
@@ -123,7 +146,7 @@ export default function DashboardPage() {
                 <table className="theme-table">
                   <thead>
                     <tr>
-                      <th style={{ textAlign:"left", paddingLeft:16 }}>Ride No.</th>
+                      <th style={{ textAlign: "left", paddingLeft: 16 }}>Ride No.</th>
                       <th>Customer</th>
                       <th>Driver</th>
                       <th>Status</th>
@@ -131,21 +154,21 @@ export default function DashboardPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {recentRides.map((ride) => (
+                    {recentRides.map(ride => (
                       <tr key={ride.id}>
-                        <td style={{ textAlign:"left", paddingLeft:16, fontFamily:"monospace", fontSize:13, color:"var(--text-muted)" }}>
+                        <td style={{ textAlign: "left", paddingLeft: 16, fontFamily: "monospace", fontSize: 12, color: "var(--text-muted)" }}>
                           {ride.ride_number}
                         </td>
-                        <td>{ride.customer_name}</td>
-                        <td>{ride.driver_name || "—"}</td>
+                        <td style={{ fontWeight: 500 }}>{ride.customer_name}</td>
+                        <td style={{ color: "var(--text-muted)" }}>{ride.driver_name || "—"}</td>
                         <td>
                           <span className={`status-chip status-${ride.ride_status}`}>
-                            <span className="status-dot"/>
+                            <span className="status-dot" />
                             {ride.ride_status}
                           </span>
                         </td>
                         <td>
-                          <strong style={{ color:"var(--navy)" }}>
+                          <strong style={{ color: "var(--navy)", fontSize: 14 }}>
                             ₹{ride.final_fare || ride.estimated_fare}
                           </strong>
                         </td>
@@ -158,53 +181,143 @@ export default function DashboardPage() {
           </>
         )}
 
-        {/* ══════════════════════ CUSTOMER ══════════════════════ */}
+        {/* ════════════════════════════════════════
+            CUSTOMER DASHBOARD
+        ════════════════════════════════════════ */}
         {user?.type === "customer" && customerStats && (
           <>
-            <Greeting user={user} />
-
-            {/* Active ride banner — shows only when a ride is in progress */}
-            {activeRide && <ActiveRideBanner ride={activeRide}/>}
-
-            {/* Stats */}
-            <div style={{ display:"grid", gridTemplateColumns:"repeat(4,1fr)", gap:20, marginBottom:24 }}>
-              <DashboardCard title="Total Rides"  value={customerStats.total_rides}   className="stats-rides"    icon={Route}      />
-              <DashboardCard title="Completed"    value={customerStats.completed_rides}className="stats-revenue"  icon={CheckCircle2}/>
-              <DashboardCard title="Cancelled"    value={customerStats.cancelled_rides}className="stats-cancelled"icon={XCircle}    />
-              <DashboardCard title="Total Spent"  value={`₹${Number(customerStats.total_spent||0).toLocaleString()}`} className="stats-users" icon={Wallet}/>
+            {/* Greeting */}
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 28, flexWrap: "wrap", gap: 12 }}>
+              <div>
+                <div style={{ fontSize: 26, fontWeight: 800, color: "var(--navy)", letterSpacing: "-0.5px" }}>
+                  {getGreeting()}, {user.name?.split(" ")[0]}  !!
+                </div>
+                <div style={{ color: "var(--text-muted)", fontSize: 14, marginTop: 4 }}>
+                  Ready for your next ride?
+                </div>
+              </div>
+              <Link href="/dashboard/book-ride">
+                <button style={{ display: "flex", alignItems: "center", gap: 8, padding: "13px 22px", background: "var(--accent)", color: "#fff", border: "none", borderRadius: 12, fontSize: 15, fontWeight: 700, cursor: "pointer", boxShadow: "0 4px 14px rgba(206,106,108,0.35)" }}>
+                  <Car size={18} /> Book a Ride
+                </button>
+              </Link>
             </div>
 
-            {/* Quick actions */}
-            <QuickActions links={[
-              { href:"/dashboard/book-ride", icon:Car,        label:"Book a Ride",   desc:"Find and book a ride instantly"   },
-              { href:"/dashboard/my-rides",  icon:Route,      label:"My Rides",      desc:"View and track your trips"        },
-              { href:"/dashboard/wallet",    icon:Wallet,     label:"My Wallet",     desc:"Add money and track spending"     },
-              { href:"/dashboard/payments",  icon:IndianRupee,label:"Payments",      desc:"View all payment history"         },
-            ]}/>
+            {/* Active ride card — only if a ride is in progress */}
+            {activeRide && (
+              <div style={{
+                background: "var(--navy)", borderRadius: 20, padding: "24px 28px",
+                marginBottom: 24, position: "relative", overflow: "hidden",
+              }}>
+                <div style={{ position: "absolute", width: 260, height: 260, borderRadius: "50%", background: "rgba(206,106,108,0.08)", top: -80, right: -60, pointerEvents: "none" }} />
+                <div style={{ position: "relative", zIndex: 1 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
+                    <div style={{ width: 10, height: 10, borderRadius: "50%", background: activeRide.ride_status === "accepted" ? "#2196F3" : activeRide.ride_status === "started" ? "#22C55E" : "#F59E0B", animation: "ping 1.5s infinite", flexShrink: 0 }} />
+                    <span style={{ color: "#fff", fontWeight: 700, fontSize: 16 }}>
+                      {activeRide.ride_status === "requested" && "Searching for a driver..."}
+                      {activeRide.ride_status === "accepted" && "Driver on the way!"}
+                      {activeRide.ride_status === "started" && "Ride in progress"}
+                    </span>
+                    <span style={{ marginLeft: "auto", background: "rgba(255,255,255,0.1)", color: "#94A3B8", padding: "4px 12px", borderRadius: 999, fontSize: 12, fontWeight: 600, textTransform: "uppercase" }}>
+                      {activeRide.ride_status}
+                    </span>
+                  </div>
+
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: activeRide.ride_status === "accepted" && activeRide.ride_otp ? 16 : 0 }}>
+                    <RideInfoChip icon={<MapPin size={13} />} label="Pickup" value={activeRide.pickup_address} />
+                    <RideInfoChip icon={<Navigation size={13} />} label="Drop" value={activeRide.drop_address} />
+                    {activeRide.driver_name && <RideInfoChip icon={<Car size={13} />} label="Driver" value={`${activeRide.driver_name}${activeRide.vehicle_number ? " · " + activeRide.vehicle_number : ""}`} />}
+                    {activeRide.driver_phone && <RideInfoChip icon={<Phone size={13} />} label="Phone" value={activeRide.driver_phone} />}
+                  </div>
+
+                  {activeRide.ride_status === "accepted" && activeRide.ride_otp && (
+                    <div style={{ background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.15)", borderRadius: 14, padding: "16px 20px", textAlign: "center" }}>
+                      <p style={{ color: "#94A3B8", fontSize: 11, fontWeight: 700, letterSpacing: "1px", textTransform: "uppercase", margin: "0 0 8px" }}>Your Ride OTP</p>
+                      <div style={{ fontSize: 44, fontWeight: 800, color: "#fff", letterSpacing: "12px", fontFamily: "monospace" }}>{activeRide.ride_otp}</div>
+                    </div>
+                  )}
+                </div>
+                <style>{`@keyframes ping { 75%,100%{transform:scale(2);opacity:0;} }`}</style>
+              </div>
+            )}
+
+            {/* Stat cards */}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 20, marginBottom: 28 }}>
+              <StatCard title="Total Rides" value={customerStats.total_rides} icon={Route} accent="#4F86C6" />
+              <StatCard title="Completed" value={customerStats.completed_rides} icon={CheckCircle2} accent="#3A8523" />
+              <StatCard title="Cancelled" value={customerStats.cancelled_rides} icon={XCircle} accent="#F44336" />
+              <StatCard title="Total Spent" value={`₹${Number(customerStats.total_spent).toLocaleString()}`} icon={Wallet} accent="var(--accent)" />
+            </div>
+
+            {/* Quick links */}
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+              <QuickLink href="/dashboard/my-rides" icon={Route} label="My Rides" desc="View all your past and active rides" />
+              <QuickLink href="/dashboard/wallet" icon={Wallet} label="My Wallet" desc="Top up and track your wallet balance" />
+            </div>
           </>
         )}
 
-        {/* ══════════════════════ DRIVER ══════════════════════ */}
+        {/* ════════════════════════════════════════
+            DRIVER DASHBOARD
+        ════════════════════════════════════════ */}
         {user?.type === "driver" && driverStats && (
           <>
-            <Greeting user={user} />
+            {/* Greeting + online toggle */}
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 28, flexWrap: "wrap", gap: 12 }}>
+              <div>
+                <div style={{ fontSize: 26, fontWeight: 800, color: "var(--navy)", letterSpacing: "-0.5px" }}>
+                  {getGreeting()}, {user.name?.split(" ")[0]}  !!
+                </div>
+                <div style={{ color: "var(--text-muted)", fontSize: 14, marginTop: 4 }}>
+                  {isOnline ? "You're online and accepting rides" : "You're offline — go online to receive ride requests"}
+                </div>
+              </div>
 
-            {/* Stats */}
-            <div style={{ display:"grid", gridTemplateColumns:"repeat(3,1fr)", gap:20, marginBottom:24 }}>
-              <DashboardCard title="Total Rides"    value={driverStats.total_rides}     className="stats-rides"    icon={Route}      />
-              <DashboardCard title="Completed"      value={driverStats.completed_rides}  className="stats-revenue"  icon={CheckCircle2}/>
-              <DashboardCard title="Cancelled"      value={driverStats.cancelled_rides}  className="stats-cancelled"icon={XCircle}    />
-              <DashboardCard title="Active Rides"   value={driverStats.active_rides}     className="stats-drivers"  icon={Activity}   />
-              <DashboardCard title="Total Earnings" value={`₹${Number(driverStats.total_earnings||0).toLocaleString()}`} className="stats-revenue" icon={Wallet}/>
+              {/* Online toggle */}
+              <button
+                onClick={handleToggleOnline}
+                disabled={togglingOnline}
+                style={{
+                  display: "flex", alignItems: "center", gap: 10,
+                  padding: "12px 24px",
+                  background: isOnline ? "#F0FDF4" : "var(--navy)",
+                  border: isOnline ? "1.5px solid #BBF7D0" : "none",
+                  borderRadius: 14, cursor: togglingOnline ? "not-allowed" : "pointer",
+                  transition: "all 0.25s",
+                }}
+              >
+                <div style={{
+                  width: 36, height: 20, borderRadius: 999,
+                  background: isOnline ? "#22C55E" : "#475569",
+                  position: "relative", transition: "background 0.25s",
+                }}>
+                  <div style={{
+                    width: 14, height: 14, borderRadius: "50%", background: "#fff",
+                    position: "absolute", top: 3,
+                    left: isOnline ? 19 : 3,
+                    transition: "left 0.25s",
+                  }} />
+                </div>
+                <span style={{ fontSize: 14, fontWeight: 700, color: isOnline ? "#15803D" : "#fff" }}>
+                  {togglingOnline ? "Updating..." : isOnline ? "Online" : "Go Online"}
+                </span>
+              </button>
             </div>
 
-            {/* Quick actions */}
-            <QuickActions links={[
-              { href:"/dashboard/ride-requests", icon:Clock,        label:"Ride Requests",   desc:"See and accept open ride requests" },
-              { href:"/dashboard/my-trips",      icon:Route,        label:"My Trips",        desc:"View your completed trips"        },
-              { href:"/dashboard/earnings",      icon:TrendingUp,   label:"Earnings",        desc:"Track your income and history"    },
-              { href:"/dashboard/vehicle-details",icon:Car,         label:"Vehicle Details", desc:"Manage your registered vehicle"   },
-            ]}/>
+            {/* Stat cards */}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(280px,1fr))", gap: 20, marginBottom: 28 }}>
+              <StatCard title="Total Rides" value={driverStats.total_rides} icon={Route} accent="#4F86C6" />
+              <StatCard title="Completed" value={driverStats.completed_rides} icon={CheckCircle2} accent="#3A8523" />
+              <StatCard title="Cancelled" value={driverStats.cancelled_rides} icon={XCircle} accent="#F44336" />
+              <StatCard title="Active Rides" value={driverStats.active_rides} icon={Activity} accent="var(--accent)" live />
+              <StatCard title="Total Earnings" value={`₹${Number(driverStats.total_earnings).toLocaleString()}`} icon={Wallet} accent="#3A8523" />
+            </div>
+
+            {/* Quick links */}
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+              <QuickLink href="/dashboard/ride-requests" icon={Route} label="Ride Requests" desc="See open requests and accept rides" accent />
+              <QuickLink href="/dashboard/earnings" icon={Wallet} label="My Earnings" desc="Track your income and trip history" />
+            </div>
           </>
         )}
 
@@ -213,172 +326,67 @@ export default function DashboardPage() {
   );
 }
 
-// ── Sub-components ──────────────────────────────────────────────────────────
+//  Sub-components             
 
-function Greeting({ user }) {
+function StatCard({ title, value, icon: Icon, accent, live }) {
   return (
     <div style={{
-      background:"var(--navy)",
-      borderRadius:20,
-      padding:"28px 32px",
-      marginBottom:24,
-      position:"relative",
-      overflow:"hidden",
+      background: "#fff", borderRadius: 18, padding: "22px 24px",
+      border: "1px solid #F1F5F9",
+      boxShadow: "0 4px 16px rgba(16,24,40,0.04)",
+      borderTop: `3px solid ${accent}`,
+      display: "flex", justifyContent: "space-between", alignItems: "flex-start",
     }}>
-      <div style={{ position:"absolute", width:300, height:300, borderRadius:"50%", background:"rgba(206,106,108,0.08)", top:-80, right:-60, pointerEvents:"none" }}/>
-      <div style={{ position:"relative", zIndex:1 }}>
-        <p style={{ margin:"0 0 6px", color:"#94A3B8", fontSize:14, fontWeight:500 }}>
-          {getGreeting()},
-        </p>
-        <h1 style={{ margin:"0 0 8px", color:"#fff", fontSize:32, fontWeight:800, letterSpacing:"-0.5px" }}>
-          {user?.name}!!
-        </h1>
-        <p style={{ margin:0, color:"#64748B", fontSize:15 }}>
-          {user?.type === "admin"    && "Here's an overview of your platform today."}
-          {user?.type === "customer" && "Ready for your next ride? Everything's set."}
-          {user?.type === "driver"   && "Check your pending ride requests and start earning."}
-        </p>
-      </div>
-    </div>
-  );
-}
-
-function DashboardCard({ title, value, className, icon: Icon }) {
-  return (
-    <div className={`dashboard-card ${className}`}
-      style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start" }}>
       <div>
-        <p style={{ margin:0, color:"var(--text-muted)", fontSize:14, fontWeight:500 }}>{title}</p>
-        <h2 style={{ marginTop:12, marginBottom:0, color:"#0F172A", fontSize:32, fontWeight:700 }}>
-          {value ?? "—"}
+        <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 12 }}>
+          <p style={{ margin: 0, color: "var(--text-muted)", fontSize: 13, fontWeight: 500 }}>{title}</p>
+          {live && <span style={{ width: 7, height: 7, borderRadius: "50%", background: "#22C55E", display: "inline-block" }} />}
+        </div>
+        <h2 style={{ margin: 0, fontSize: 30, fontWeight: 800, color: "var(--navy)", letterSpacing: "-0.5px" }}>
+          {value}
         </h2>
       </div>
-      {Icon && (
-        <div style={{ width:42, height:42, borderRadius:12, background:"var(--accent-light)", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
-          <Icon size={20} color="var(--accent)"/>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function QuickActions({ links }) {
-  return (
-    <div>
-      <h3 style={{ margin:"0 0 14px", fontSize:16, fontWeight:700, color:"var(--navy)" }}>Quick Actions</h3>
-      <div style={{ display:"grid", gridTemplateColumns:"repeat(4,1fr)", gap:14 }}>
-        {links.map(({ href, icon: Icon, label, desc }) => (
-          <Link key={href} href={href} style={{ textDecoration:"none" }}>
-            <div style={{
-              background:"#fff", borderRadius:16, padding:"20px",
-              border:"1px solid #F1F5F9",
-              boxShadow:"0 4px 16px rgba(16,24,40,0.04)",
-              cursor:"pointer", transition:"all 0.2s",
-            }}
-              onMouseEnter={e => { e.currentTarget.style.transform="translateY(-2px)"; e.currentTarget.style.boxShadow="0 8px 24px rgba(16,24,40,0.08)"; e.currentTarget.style.borderColor="var(--accent)"; }}
-              onMouseLeave={e => { e.currentTarget.style.transform="none"; e.currentTarget.style.boxShadow="0 4px 16px rgba(16,24,40,0.04)"; e.currentTarget.style.borderColor="#F1F5F9"; }}
-            >
-              <div style={{ width:40, height:40, borderRadius:12, background:"var(--accent-light)", display:"flex", alignItems:"center", justifyContent:"center", marginBottom:14 }}>
-                <Icon size={20} color="var(--accent)"/>
-              </div>
-              <div style={{ fontWeight:700, fontSize:14, color:"var(--navy)", marginBottom:4 }}>{label}</div>
-              <div style={{ fontSize:12, color:"#94A3B8", lineHeight:1.5 }}>{desc}</div>
-            </div>
-          </Link>
-        ))}
+      <div style={{ width: 44, height: 44, borderRadius: 13, background: `${accent}15`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+        <Icon size={21} color={accent} />
       </div>
     </div>
   );
 }
 
-function ActiveRideBanner({ ride }) {
-  if (!ride) return null;
-
-  const STATUS_META = {
-    requested: { label:"Searching for a driver", color:"#F59E0B", pulse:true  },
-    accepted:  { label:"Driver on the way",      color:"#2563EB", pulse:false },
-    started:   { label:"Ride in progress",       color:"#16A34A", pulse:false },
-  };
-  const meta = STATUS_META[ride.ride_status] || STATUS_META.requested;
-
+function QuickLink({ href, icon: Icon, label, desc, accent }) {
   return (
-    <div style={{
-      background:"#fff",
-      borderRadius:20,
-      padding:"22px 24px",
-      marginBottom:24,
-      border:"2px solid",
-      borderColor: meta.color + "40",
-      boxShadow:`0 4px 20px ${meta.color}15`,
-    }}>
-      <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", flexWrap:"wrap", gap:12 }}>
-
-        {/* Status + route */}
-        <div style={{ flex:1 }}>
-          <div style={{ display:"flex", alignItems:"center", gap:10, marginBottom:12 }}>
-            <div style={{ position:"relative", width:14, height:14 }}>
-              {meta.pulse && (
-                <div style={{ position:"absolute", inset:0, borderRadius:"50%", background:meta.color, opacity:0.3, animation:"ping 1.5s infinite" }}/>
-              )}
-              <div style={{ width:14, height:14, borderRadius:"50%", background:meta.color, position:"relative" }}/>
-            </div>
-            <span style={{ fontSize:15, fontWeight:700, color:"var(--navy)" }}>{meta.label}</span>
-            <span style={{ fontSize:12, fontFamily:"monospace", color:"#94A3B8" }}>· {ride.ride_number}</span>
-          </div>
-
-          <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:10 }}>
-            <div style={{ background:"#F8FAFC", borderRadius:12, padding:"12px 14px" }}>
-              <div style={{ display:"flex", alignItems:"center", gap:6, color:"#94A3B8", fontSize:11, fontWeight:700, textTransform:"uppercase", letterSpacing:"0.5px", marginBottom:6 }}>
-                <MapPin size={11}/> Pickup
-              </div>
-              <div style={{ fontSize:13, color:"#374151", lineHeight:1.4, fontWeight:500 }}>{ride.pickup_address}</div>
-            </div>
-            <div style={{ background:"#F8FAFC", borderRadius:12, padding:"12px 14px" }}>
-              <div style={{ display:"flex", alignItems:"center", gap:6, color:"#94A3B8", fontSize:11, fontWeight:700, textTransform:"uppercase", letterSpacing:"0.5px", marginBottom:6 }}>
-                <Navigation size={11}/> Drop
-              </div>
-              <div style={{ fontSize:13, color:"#374151", lineHeight:1.4, fontWeight:500 }}>{ride.drop_address}</div>
-            </div>
-          </div>
-
-          {ride.driver_name && (
-            <div style={{ display:"flex", alignItems:"center", gap:12, marginTop:12 }}>
-              <div style={{ width:32, height:32, borderRadius:"50%", background:"var(--navy)", display:"flex", alignItems:"center", justifyContent:"center", color:"#fff", fontWeight:700, fontSize:13, flexShrink:0 }}>
-                {ride.driver_name.charAt(0).toUpperCase()}
-              </div>
-              <div>
-                <div style={{ fontSize:14, fontWeight:700, color:"var(--navy)" }}>{ride.driver_name}</div>
-                {ride.driver_phone && (
-                  <div style={{ display:"flex", alignItems:"center", gap:5, color:"#64748B", fontSize:12 }}>
-                    <Phone size={11}/> {ride.driver_phone}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
+    <Link href={href} style={{ textDecoration: "none" }}>
+      <div style={{
+        background: accent ? "var(--navy)" : "#fff",
+        borderRadius: 18, padding: "22px 24px",
+        border: accent ? "none" : "1px solid #F1F5F9",
+        boxShadow: accent ? "0 8px 24px rgba(27,48,73,0.2)" : "0 4px 16px rgba(16,24,40,0.04)",
+        display: "flex", alignItems: "center", gap: 16, cursor: "pointer",
+        transition: "transform 0.2s",
+      }}
+        onMouseEnter={e => e.currentTarget.style.transform = "translateY(-2px)"}
+        onMouseLeave={e => e.currentTarget.style.transform = "none"}
+      >
+        <div style={{ width: 48, height: 48, borderRadius: 14, background: accent ? "rgba(255,255,255,0.12)" : "var(--accent-light)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+          <Icon size={22} color={accent ? "#fff" : "var(--accent)"} />
         </div>
-
-        {/* OTP + fare */}
-        <div style={{ display:"flex", flexDirection:"column", gap:10, alignItems:"flex-end" }}>
-          {ride.ride_status === "accepted" && ride.ride_otp && (
-            <div style={{ background:"var(--navy)", borderRadius:14, padding:"16px 24px", textAlign:"center" }}>
-              <div style={{ fontSize:11, color:"#94A3B8", fontWeight:700, letterSpacing:"1px", textTransform:"uppercase", marginBottom:8 }}>Your OTP</div>
-              <div style={{ fontSize:36, fontWeight:800, color:"#fff", letterSpacing:"10px", fontFamily:"monospace" }}>
-                {ride.ride_otp}
-              </div>
-            </div>
-          )}
-
-          <div style={{ fontSize:22, fontWeight:800, color:"var(--navy)" }}>
-            ₹{ride.estimated_fare}
-          </div>
-
-          <Link href="/dashboard/my-rides" style={{ display:"flex", alignItems:"center", gap:6, background:"var(--accent-light)", color:"var(--accent)", padding:"9px 16px", borderRadius:10, textDecoration:"none", fontSize:13, fontWeight:700 }}>
-            View Ride <ArrowRight size={14}/>
-          </Link>
+        <div style={{ flex: 1 }}>
+          <div style={{ fontWeight: 700, fontSize: 15, color: accent ? "#fff" : "var(--navy)", marginBottom: 4 }}>{label}</div>
+          <div style={{ fontSize: 13, color: accent ? "#94A3B8" : "var(--text-muted)", lineHeight: 1.5 }}>{desc}</div>
         </div>
+        <ArrowRight size={18} color={accent ? "#64748B" : "#CBD5E1"} />
       </div>
-      <style>{`@keyframes ping { 75%,100% { transform:scale(2); opacity:0; } }`}</style>
+    </Link>
+  );
+}
+
+function RideInfoChip({ icon, label, value }) {
+  return (
+    <div style={{ background: "rgba(255,255,255,0.06)", borderRadius: 12, padding: "10px 14px" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 5, color: "#64748B", fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.5px", marginBottom: 5 }}>
+        {icon} {label}
+      </div>
+      <div style={{ color: "#E2E8F0", fontSize: 13, fontWeight: 500, lineHeight: 1.4 }}>{value || "—"}</div>
     </div>
   );
 }

@@ -694,12 +694,12 @@ export default function RidesPage() {
                     {ride.distance} km
                   </span>
 
-                  <span>
+                  {/* <span>
                     {ride.duration}
-                  </span>
+                  </span> */}
 
                 </div>
-                {/* ================= Ride Details ================= */}
+                {/* ===== Ride Details ===== */}
 
                 {expanded && (
                   <div
@@ -812,10 +812,10 @@ export default function RidesPage() {
                         value={`${selectedRide.distance} km`}
                       />
 
-                      <Detail
+                      {/* <Detail
                         label="Duration"
                         value={`${selectedRide.duration} mins`}
-                      />
+                      /> */}
 
                       <Detail
                         label="Estimated Fare"

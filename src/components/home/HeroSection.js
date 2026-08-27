@@ -7,11 +7,11 @@ import Image from "next/image";
 import axios from "axios";
 import { MapPin, Navigation, ArrowRight, Star } from "lucide-react";
 
-import heroCar from "@/assets/home/hero-car.jpg";
+import heroCar from "@/assets/home/hero-car.png";
 import heroCar2 from "@/assets/home/hero-car2.jpg";
 import driverBanner from "@/assets/home/driver-banner.jpg";
-import heroCar3 from "@/assets/home/hero-car3.jpg";
-import heroCar4 from "@/assets/home/hero-car4.jpg";
+import heroCar3 from "@/assets/home/hero-car3.png";
+import heroCar4 from "@/assets/home/hero-car4.png";
 
 export default function HeroSection() {
   const router = useRouter();
@@ -72,7 +72,7 @@ export default function HeroSection() {
       id="booking"
       style={{
         minHeight: "90vh",
-        background: "linear-gradient(160deg, #F0F4F8 0%, #ffffff 55%, #F8F0EE 100%)",
+        background: "linear-gradient(160deg, #F8FAFC 0%, #F8FAFC 55%, #F8FAFC 100%)",
         display: "flex",
         alignItems: "center",
         padding: "0px 8% 0px",
@@ -101,11 +101,11 @@ export default function HeroSection() {
         zIndex: 2,
       }}>
 
-        {/* ───── LEFT — FORM ───── */}
+        {/*   LEFT — FORM   */}
         <div>
 
           {/* Eyebrow badge */}
-          <div style={{
+          {/* <div style={{
             display: "inline-flex", alignItems: "center", gap: 8,
             background: "#FFF1EE",
             border: "1px solid rgba(206,106,108,0.25)",
@@ -116,7 +116,7 @@ export default function HeroSection() {
           }}>
             <span style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--accent)", display: "inline-block" }} />
             India's Trusted Ride Platform
-          </div>
+          </div> */}
 
           <h1 style={{
             fontSize: 64, lineHeight: 1.08, fontWeight: 800,
@@ -132,10 +132,10 @@ export default function HeroSection() {
             Book in seconds, track in real time.
           </p>
 
-          {/* ── Booking card ── */}
+          {/*  Booking card  */}
           <div style={{
             background: "#fff",
-            borderRadius: 20,
+            borderRadius: 0,
             padding: "28px",
             boxShadow: "0 8px 40px rgba(27,48,73,0.10), 0 1px 0 rgba(0,0,0,0.04)",
             border: "1px solid rgba(16,24,40,0.06)",
@@ -225,7 +225,7 @@ export default function HeroSection() {
             </button>
 
             <div style={{ textAlign: "center", marginTop: 14 }}>
-              <Link href="/login" style={{ fontSize: 13, color: "#94A3B8", textDecoration: "none", fontWeight: 500 }}>
+              <Link href="/login-otp" style={{ fontSize: 13, color: "#94A3B8", textDecoration: "none", fontWeight: 500 }}>
                 Have an account? <span style={{ color: "var(--accent)", fontWeight: 700 }}>Login</span>
               </Link>
             </div>
@@ -246,7 +246,7 @@ export default function HeroSection() {
           </div> */}
         </div>
 
-        {/* ───── RIGHT — B&W COLLAGE ───── */}
+        {/*   RIGHT — B&W COLLAGE   */}
         <div style={{ position: "relative", height: 620 }}>
 
           {/* Vertical accent line */}
@@ -257,7 +257,7 @@ export default function HeroSection() {
             opacity: 0.4,
           }} />
 
-          {/* ── Image 1 — large, left, tall ── */}
+          {/*  Image 1 — large, left, tall  */}
           <div style={{
             position: "absolute",
             left: 0, top: 0,
@@ -275,7 +275,7 @@ export default function HeroSection() {
             <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: 3, background: "var(--accent)" }} />
           </div>
 
-          {/* ── Image 2 — top right ── */}
+          {/*  Image 2 — top right  */}
           <div style={{
             position: "absolute",
             right: 0, top: 0,
@@ -291,7 +291,7 @@ export default function HeroSection() {
             <Image src={heroCar2} alt="Luxury" fill style={{ ...bwImg }} />
           </div>
 
-          {/* ── Image 3 — bottom right ── */}
+          {/*  Image 3 — bottom right  */}
           <div style={{
             position: "absolute",
             right: 0, bottom: 0,
@@ -307,7 +307,7 @@ export default function HeroSection() {
             <Image src={heroCar3} alt="Business" fill style={{ ...bwImg }} />
           </div>
 
-          {/* ── Image 4 — bottom left, overlaps image 1 ── */}
+          {/*  Image 4 — bottom left, overlaps image 1  */}
           <div style={{
             position: "absolute",
             left: 0, bottom: 0,
@@ -324,7 +324,7 @@ export default function HeroSection() {
             <Image src={heroCar4} alt="Booking" fill style={{ ...bwImg }} />
           </div>
 
-          {/* ── Floating "Driver nearby" card ── */}
+          {/*  Floating "Driver nearby" card  */}
           <div style={{
             position: "absolute",
             left: "50%", top: "58%",
@@ -348,7 +348,7 @@ export default function HeroSection() {
             <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#22C55E", marginLeft: 4 }} />
           </div>
 
-          {/* ── Rating badge ── */}
+          {/*  Rating badge  */}
           <div style={{
             position: "absolute",
             right: 12, top: "52%",
@@ -364,7 +364,7 @@ export default function HeroSection() {
             <span style={{ color: "#64748B", fontSize: 12 }}>rating</span>
           </div>
 
-          {/* ── Decorative square accent ── */}
+          {/*  Decorative square accent  */}
           <div style={{
             position: "absolute",
             right: -16, bottom: 80,
